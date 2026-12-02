@@ -1,0 +1,658 @@
+
+name: build-apk
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Escribir proyecto
+        run: |
+          set -e
+          mkdir -p app/src/main/java/com/venice/snake
+          mkdir -p app/src/main/res/values
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/mipmap
+          mkdir -p app/src/main/res/mipmap-anydpi-v26
+
+          cat > settings.gradle.kts <<'EOF_SETTINGS'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "Serpiente"
+          include(":app")
+          EOF_SETTINGS
+
+          cat > build.gradle.kts <<'EOF_ROOT'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+          }
+          EOF_ROOT
+
+          cat > gradle.properties <<'EOF_PROPS'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=false
+          android.nonTransitiveRClass=true
+          EOF_PROPS
+
+          cat > .gitignore <<'EOF_IGNORE'
+          .gradle/
+          build/
+          local.properties
+          EOF_IGNORE
+
+          cat > app/build.gradle.kts <<'EOF_APP'
+          plugins {
+              id("com.android.application")
+          }
+
+          android {
+              namespace = "com.venice.snake"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.venice.snake"
+                  minSdk = 21
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+          }
+          EOF_APP
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF_MANIFEST'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+              <application
+                  android:allowBackup="true"
+                  android:icon="@mipmap/ic_launcher"
+                  android:roundIcon="@mipmap/ic_launcher"
+                  android:label="@string/app_name"
+                  android:supportsRtl="true"
+                  android:theme="@style/AppTheme">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true"
+                      android:screenOrientation="portrait"
+                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+
+          </manifest>
+          EOF_MANIFEST
+
+          cat > app/src/main/res/values/strings.xml <<'EOF_STR'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <string name="app_name">Serpiente</string>
+          </resources>
+          EOF_STR
+
+          cat > app/src/main/res/values/colors.xml <<'EOF_COL'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="iconBg">#121214</color>
+          </resources>
+          EOF_COL
+
+          cat > app/src/main/res/values/themes.xml <<'EOF_THEME'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">#FF0B0B0D</item>
+                  <item name="android:statusBarColor">#FF0B0B0D</item>
+                  <item name="android:navigationBarColor">#FF0B0B0D</item>
+                  <item name="android:windowLightStatusBar">false</item>
+              </style>
+          </resources>
+          EOF_THEME
+
+          cat > app/src/main/res/drawable/ic_launcher_foreground.xml <<'EOF_FG'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:pathData="M36,80 L36,64 Q36,52 48,52 L62,52 Q74,52 74,40"
+                  android:strokeColor="#000000"
+                  android:strokeWidth="11"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round" />
+              <path
+                  android:pathData="M74,40 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
+                  android:fillColor="#E53935" />
+              <path
+                  android:pathData="M70,37 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                  android:fillColor="#FFFFFF" />
+              <path
+                  android:pathData="M79,37 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                  android:fillColor="#FFFFFF" />
+          </vector>
+          EOF_FG
+
+          cat > app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml <<'EOF_ADAPT'
+          <?xml version="1.0" encoding="utf-8"?>
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+              <background android:drawable="@color/iconBg" />
+              <foreground android:drawable="@drawable/ic_launcher_foreground" />
+          </adaptive-icon>
+          EOF_ADAPT
+
+          cat > app/src/main/res/mipmap/ic_launcher.xml <<'EOF_LEGACY'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:pathData="M0,0 h108 v108 h-108 z"
+                  android:fillColor="#121214" />
+              <path
+                  android:pathData="M36,80 L36,64 Q36,52 48,52 L62,52 Q74,52 74,40"
+                  android:strokeColor="#000000"
+                  android:strokeWidth="11"
+                  android:strokeLineCap="round"
+                  android:strokeLineJoin="round" />
+              <path
+                  android:pathData="M74,40 m-10,0 a10,10 0 1,0 20,0 a10,10 0 1,0 -20,0"
+                  android:fillColor="#E53935" />
+              <path
+                  android:pathData="M70,37 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                  android:fillColor="#FFFFFF" />
+              <path
+                  android:pathData="M79,37 m-2,0 a2,2 0 1,0 4,0 a2,2 0 1,0 -4,0"
+                  android:fillColor="#FFFFFF" />
+          </vector>
+          EOF_LEGACY
+
+          cat > app/src/main/java/com/venice/snake/MainActivity.java <<'EOF_MAIN'
+          package com.venice.snake;
+
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
+
+          public class MainActivity extends Activity {
+
+              private GameView game;
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                  game = new GameView(this);
+                  setContentView(game);
+                  hideSystemBars();
+              }
+
+              private void hideSystemBars() {
+                  getWindow().getDecorView().setSystemUiVisibility(
+                          View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                  | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                                  | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                                  | View.SYSTEM_UI_FLAG_FULLSCREEN
+                                  | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+              }
+
+              @Override
+              public void onWindowFocusChanged(boolean hasFocus) {
+                  super.onWindowFocusChanged(hasFocus);
+                  if (hasFocus) {
+                      hideSystemBars();
+                  }
+              }
+
+              @Override
+              protected void onPause() {
+                  super.onPause();
+                  if (game != null) {
+                      game.pauseGame();
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  if (game != null) {
+                      game.resumeGame();
+                  }
+              }
+          }
+          EOF_MAIN
+
+          cat > app/src/main/java/com/venice/snake/GameView.java <<'EOF_GAME'
+          package com.venice.snake;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import android.graphics.Canvas;
+          import android.graphics.Paint;
+          import android.graphics.RectF;
+          import android.os.Handler;
+          import android.os.Looper;
+          import android.view.MotionEvent;
+          import android.view.View;
+
+          import java.util.ArrayDeque;
+          import java.util.Random;
+
+          public class GameView extends View {
+
+              private static final int COLS = 16;
+              private static final int ROWS = 24;
+              private static final long BASE_TICK = 170L;
+              private static final long MIN_TICK = 75L;
+
+              private final Paint bg = new Paint();
+              private final Paint boardBg = new Paint();
+              private final Paint gridLine = new Paint();
+              private final Paint body = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint bodyEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint head = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint eye = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint pupil = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint food = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint hud = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint dim = new Paint();
+              private final Paint big = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final Paint small = new Paint(Paint.ANTI_ALIAS_FLAG);
+              private final RectF rect = new RectF();
+
+              private final ArrayDeque<int[]> snake = new ArrayDeque<>();
+              private final Random rnd = new Random();
+              private final Handler handler = new Handler(Looper.getMainLooper());
+              private final SharedPreferences prefs;
+
+              private int dirX = 1;
+              private int dirY = 0;
+              private int queuedX = 1;
+              private int queuedY = 0;
+
+              private int foodX = 0;
+              private int foodY = 0;
+              private int score = 0;
+              private int best = 0;
+
+              private boolean started = false;
+              private boolean gameOver = false;
+              private boolean paused = false;
+              private boolean looping = false;
+
+              private long tickMs = BASE_TICK;
+
+              private float cell = 20f;
+              private float boardLeft = 0f;
+              private float boardTop = 0f;
+              private final float hudHeight;
+              private final float density;
+
+              private float downX = 0f;
+              private float downY = 0f;
+
+              private final Runnable ticker = new Runnable() {
+                  @Override
+                  public void run() {
+                      looping = false;
+                      if (!started || paused || gameOver) {
+                          return;
+                      }
+                      step();
+                      invalidate();
+                      schedule();
+                  }
+              };
+
+              public GameView(Context context) {
+                  super(context);
+                  density = getResources().getDisplayMetrics().density;
+                  hudHeight = 88f * density;
+                  prefs = context.getSharedPreferences("snake_prefs", Context.MODE_PRIVATE);
+                  best = prefs.getInt("best", 0);
+
+                  bg.setColor(0xFF0B0B0D);
+                  boardBg.setColor(0xFF121216);
+                  gridLine.setColor(0xFF1D1D23);
+                  gridLine.setStyle(Paint.Style.STROKE);
+                  gridLine.setStrokeWidth(1f);
+
+                  body.setColor(0xFF000000);
+                  body.setStyle(Paint.Style.FILL);
+                  bodyEdge.setColor(0xFF33333C);
+                  bodyEdge.setStyle(Paint.Style.STROKE);
+                  bodyEdge.setStrokeWidth(1.5f * density);
+
+                  head.setColor(0xFFE53935);
+                  eye.setColor(0xFFFFFFFF);
+                  pupil.setColor(0xFF101010);
+                  food.setColor(0xFF00E676);
+
+                  hud.setColor(0xFFEDEDF2);
+                  hud.setTextSize(19f * density);
+                  hud.setFakeBoldText(true);
+
+                  dim.setColor(0xC0000000);
+                  big.setColor(0xFFFFFFFF);
+                  big.setTextAlign(Paint.Align.CENTER);
+                  big.setTextSize(32f * density);
+                  big.setFakeBoldText(true);
+                  small.setColor(0xFFC9C9D2);
+                  small.setTextAlign(Paint.Align.CENTER);
+                  small.setTextSize(15f * density);
+
+                  setBackgroundColor(0xFF0B0B0D);
+                  reset();
+              }
+
+              private void reset() {
+                  handler.removeCallbacks(ticker);
+                  looping = false;
+                  snake.clear();
+                  int cx = COLS / 2;
+                  int cy = ROWS / 2;
+                  for (int i = 0; i < 4; i++) {
+                      snake.addLast(new int[]{cx - i, cy});
+                  }
+                  dirX = 1;
+                  dirY = 0;
+                  queuedX = 1;
+                  queuedY = 0;
+                  score = 0;
+                  tickMs = BASE_TICK;
+                  gameOver = false;
+                  started = false;
+                  placeFood();
+                  invalidate();
+              }
+
+              private void placeFood() {
+                  for (int attempt = 0; attempt < 500; attempt++) {
+                      int x = rnd.nextInt(COLS);
+                      int y = rnd.nextInt(ROWS);
+                      boolean taken = false;
+                      for (int[] p : snake) {
+                          if (p[0] == x && p[1] == y) {
+                              taken = true;
+                              break;
+                          }
+                      }
+                      if (!taken) {
+                          foodX = x;
+                          foodY = y;
+                          return;
+                      }
+                  }
+                  foodX = 0;
+                  foodY = 0;
+              }
+
+              private void schedule() {
+                  if (!looping && started && !paused && !gameOver) {
+                      looping = true;
+                      handler.postDelayed(ticker, tickMs);
+                  }
+              }
+
+              private void step() {
+                  if (!(queuedX == -dirX && queuedY == -dirY)
+                          && !(queuedX == dirX && queuedY == dirY)) {
+                      dirX = queuedX;
+                      dirY = queuedY;
+                  }
+
+                  int[] h = snake.peekFirst();
+                  int nx = h[0] + dirX;
+                  int ny = h[1] + dirY;
+
+                  if (nx < 0 || ny < 0 || nx >= COLS || ny >= ROWS) {
+                      gameOver = true;
+                      return;
+                  }
+
+                  boolean willGrow = (nx == foodX && ny == foodY);
+                  int[] tail = snake.peekLast();
+                  for (int[] p : snake) {
+                      if (!willGrow && p == tail) {
+                          continue;
+                      }
+                      if (p[0] == nx && p[1] == ny) {
+                          gameOver = true;
+                          return;
+                      }
+                  }
+
+                  snake.addFirst(new int[]{nx, ny});
+
+                  if (willGrow) {
+                      score++;
+                      if (score > best) {
+                          best = score;
+                          prefs.edit().putInt("best", best).apply();
+                      }
+                      tickMs = Math.max(MIN_TICK, tickMs - 4);
+                      placeFood();
+                  } else {
+                      snake.pollLast();
+                  }
+              }
+
+              private void turn(int x, int y) {
+                  if (gameOver) {
+                      return;
+                  }
+                  if (x == -dirX && y == -dirY) {
+                      return;
+                  }
+                  if (x == dirX && y == dirY) {
+                      return;
+                  }
+                  queuedX = x;
+                  queuedY = y;
+                  if (!started) {
+                      started = true;
+                      schedule();
+                  }
+              }
+
+              private void tap() {
+                  if (gameOver) {
+                      reset();
+                      started = true;
+                      schedule();
+                  } else if (!started) {
+                      started = true;
+                      schedule();
+                  }
+              }
+
+              public void pauseGame() {
+                  paused = true;
+                  handler.removeCallbacks(ticker);
+                  looping = false;
+                  invalidate();
+              }
+
+              public void resumeGame() {
+                  paused = false;
+                  if (started && !gameOver) {
+                      schedule();
+                  }
+                  invalidate();
+              }
+
+              @Override
+              protected void onDetachedFromWindow() {
+                  super.onDetachedFromWindow();
+                  handler.removeCallbacks(ticker);
+              }
+
+              @Override
+              protected void onSizeChanged(int w, int h, int ow, int oh) {
+                  super.onSizeChanged(w, h, ow, oh);
+                  float availH = h - hudHeight - 20f * density;
+                  cell = Math.min((float) w / COLS, availH / ROWS);
+                  if (cell < 4f) {
+                      cell = 4f;
+                  }
+                  boardLeft = (w - cell * COLS) / 2f;
+                  boardTop = hudHeight + (availH - cell * ROWS) / 2f;
+              }
+
+              @Override
+              protected void onDraw(Canvas c) {
+                  c.drawRect(0f, 0f, getWidth(), getHeight(), bg);
+
+                  hud.setTextAlign(Paint.Align.LEFT);
+                  c.drawText("PUNTOS " + score, 18f * density, hudHeight - 28f * density, hud);
+                  hud.setTextAlign(Paint.Align.RIGHT);
+                  c.drawText("RÉCORD " + best, getWidth() - 18f * density, hudHeight - 28f * density, hud);
+
+                  float bw = cell * COLS;
+                  float bh = cell * ROWS;
+                  c.drawRect(boardLeft, boardTop, boardLeft + bw, boardTop + bh, boardBg);
+
+                  for (int i = 1; i < COLS; i++) {
+                      float x = boardLeft + i * cell;
+                      c.drawLine(x, boardTop, x, boardTop + bh, gridLine);
+                  }
+                  for (int j = 1; j < ROWS; j++) {
+                      float y = boardTop + j * cell;
+                      c.drawLine(boardLeft, y, boardLeft + bw, y, gridLine);
+                  }
+
+                  float fx = boardLeft + foodX * cell + cell / 2f;
+                  float fy = boardTop + foodY * cell + cell / 2f;
+                  c.drawCircle(fx, fy, cell * 0.30f, food);
+
+                  int i = 0;
+                  for (int[] p : snake) {
+                      float l = boardLeft + p[0] * cell;
+                      float t = boardTop + p[1] * cell;
+                      float pad = cell * 0.06f;
+                      rect.set(l + pad, t + pad, l + cell - pad, t + cell - pad);
+                      float r = cell * 0.26f;
+                      if (i == 0) {
+                          c.drawRoundRect(rect, r, r, head);
+                          drawEyes(c, rect);
+                      } else {
+                          c.drawRoundRect(rect, r, r, body);
+                          c.drawRoundRect(rect, r, r, bodyEdge);
+                      }
+                      i++;
+                  }
+
+                  if (gameOver) {
+                      c.drawRect(0f, 0f, getWidth(), getHeight(), dim);
+                      c.drawText("GAME OVER", getWidth() / 2f, getHeight() / 2f - 20f * density, big);
+                      c.drawText("Puntos: " + score, getWidth() / 2f, getHeight() / 2f + 16f * density, small);
+                      c.drawText("Toca para reiniciar", getWidth() / 2f, getHeight() / 2f + 44f * density, small);
+                  } else if (!started) {
+                      c.drawText("SERPIENTE", getWidth() / 2f, getHeight() / 2f - 20f * density, big);
+                      c.drawText("Desliza o toca para empezar", getWidth() / 2f, getHeight() / 2f + 16f * density, small);
+                  } else if (paused) {
+                      c.drawRect(0f, 0f, getWidth(), getHeight(), dim);
+                      c.drawText("PAUSA", getWidth() / 2f, getHeight() / 2f, big);
+                  }
+              }
+
+              private void drawEyes(Canvas c, RectF r) {
+                  float cx = r.centerX();
+                  float cy = r.centerY();
+                  float off = cell * 0.18f;
+                  float rad = cell * 0.10f;
+                  float px = dirX * cell * 0.10f;
+                  float py = dirY * cell * 0.10f;
+                  float ox = (dirY != 0) ? off : 0f;
+                  float oy = (dirX != 0) ? off : 0f;
+                  c.drawCircle(cx - ox + px, cy - oy + py, rad, eye);
+                  c.drawCircle(cx + ox + px, cy + oy + py, rad, eye);
+                  c.drawCircle(cx - ox + px * 1.5f, cy - oy + py * 1.5f, rad * 0.5f, pupil);
+                  c.drawCircle(cx + ox + px * 1.5f, cy + oy + py * 1.5f, rad * 0.5f, pupil);
+              }
+
+              @Override
+              public boolean onTouchEvent(MotionEvent e) {
+                  switch (e.getActionMasked()) {
+                      case MotionEvent.ACTION_DOWN:
+                          downX = e.getX();
+                          downY = e.getY();
+                          return true;
+                      case MotionEvent.ACTION_UP:
+                          float dx = e.getX() - downX;
+                          float dy = e.getY() - downY;
+                          float thr = 24f * density;
+                          if (Math.abs(dx) < thr && Math.abs(dy) < thr) {
+                              tap();
+                          } else if (Math.abs(dx) > Math.abs(dy)) {
+                              turn(dx > 0 ? 1 : -1, 0);
+                          } else {
+                              turn(0, dy > 0 ? 1 : -1);
+                          }
+                          return true;
+                      default:
+                          return super.onTouchEvent(e);
+                  }
+              }
+          }
+          EOF_GAME
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar APK
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: serpiente-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: Serpiente v1.0.${{ github.run_number }}
+          files: app/build/outputs/apk/debug/app-debug.apk
